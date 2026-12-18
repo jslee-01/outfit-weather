@@ -3,7 +3,7 @@
  *  - 앱 같은 레이아웃: 단계 탭, 가로 스크롤 칩, 하단 고정 버튼, 바텀시트
  *  - PC에서 모바일 버전을 고르면 휴대폰 폭(440px)으로 가운데 표시
  * ========================================================= */
-body.m { background: #eceef2; }
+body.m { background: var(--m-bg); }
 body.m .container { max-width: 440px; padding: 0 16px; }
 
 /* 헤더 */
@@ -18,8 +18,8 @@ body.m .view-toggle button { font-size: 15px; padding: 4px 9px; }
 /* 단계 탭 */
 body.m .m-steps { display: flex; gap: 6px; max-width: 440px; margin: 0 auto; padding: 0 16px 10px; overflow-x: auto; scrollbar-width: none; }
 body.m .m-steps::-webkit-scrollbar { display: none; }
-body.m .m-steps button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-body.m .m-steps button.active { background: var(--text); border-color: var(--text); color: #fff; }
+body.m .m-steps button { flex: 1; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+body.m .m-steps button.active { background: var(--text); border-color: var(--text); color: var(--bg); }
 body.m .m-steps button:disabled { opacity: .4; }
 
 /* 본문 */
@@ -59,7 +59,7 @@ body.m .segmented { display: flex; }
 body.m .segmented button { flex: 1; padding: 10px; }
 
 /* 하단 고정 추천 버튼 */
-body.m .cta-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(236,238,242,1) 60%, rgba(236,238,242,0)); }
+body.m .cta-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(var(--m-bg-rgb), 1) 60%, rgba(var(--m-bg-rgb), 0)); }
 body.m .cta-wrap .btn.big { display: block; max-width: 408px; margin: 0 auto; border-radius: 16px; padding: 15px; }
 
 /* 결과 */
@@ -76,7 +76,7 @@ body.m .swatch i { width: 40px; height: 40px; }
 /* 모달 → 바텀시트 */
 body.m .modal { place-items: end center; padding: 0; }
 body.m .modal-box { max-width: 440px; max-height: 88vh; border-radius: 22px 22px 0 0; padding: 26px 18px calc(22px + env(safe-area-inset-bottom)); animation: sheet .25s ease-out; }
-body.m .modal-box::before { content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 40px; height: 4px; border-radius: 4px; background: #d6d9df; }
+body.m .modal-box::before { content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 40px; height: 4px; border-radius: 4px; background: var(--line); }
 body.m .modal-box.small { max-width: 440px; }
 body.m .modal-actions { flex-direction: column-reverse; }
 body.m .modal-actions .btn { padding: 14px; }
@@ -87,3 +87,6 @@ body.m .toast { bottom: calc(90px + env(safe-area-inset-bottom)); }
 
 body.m .footer { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 body.m .footer .container { max-width: 440px; }
+
+/* 모바일 다크 모드: 날씨 카드는 조금 더 차분하게 */
+:root[data-theme="dark"] body.m .weather { background: linear-gradient(160deg, #2f3f9e, #5b3a99); }

@@ -597,9 +597,36 @@
     }
   }
 
+  /* ---------- 테마 (라이트 / 다크) ---------- */
+  function initTheme() {
+    const sync = () => {
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      const b = $("#themeToggle");
+      b.textContent = dark ? "☀️" : "🌙";
+      b.title = dark ? "라이트 모드" : "다크 모드";
+      b.setAttribute("aria-label", dark ? "라이트 모드로 바꾸기" : "다크 모드로 바꾸기");
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#181b21" : "#ffffff");
+    };
+    sync();
+    $("#themeToggle").addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      LS.set("theme", next);
+      sync();
+      toast(next === "dark" ? "🌙 다크 모드로 바꿨어요." : "☀️ 라이트 모드로 바꿨어요.");
+    });
+    // 직접 고른 적이 없으면 기기 설정이 바뀔 때 따라가기
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", (e) => {
+      if (LS.get("theme")) return;
+      document.documentElement.setAttribute("data-theme", e.matches ? "dark" : "light");
+      sync();
+    });
+  }
+
   /* ---------- 초기화 ---------- */
   function init() {
     initView();
+    initTheme();
     fillCountries();
     fillSido();
 
