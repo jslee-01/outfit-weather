@@ -2,22 +2,35 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
   <title>오늘 뭐 입지? · 날씨·기분·퍼스널컬러 코디 추천</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="mobile.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="logo">👕 오늘 뭐 입지?</div>
       <div class="tagline">날씨 · 기분 · 퍼스널컬러로 고르는 오늘의 코디</div>
+      <div class="view-toggle" id="viewToggle" role="group" aria-label="화면 버전 선택">
+        <button data-view="pc" title="PC 버전">🖥️ <span>PC</span></button>
+        <button data-view="mobile" title="모바일 버전">📱 <span>모바일</span></button>
+      </div>
     </div>
+    <!-- 모바일 버전 전용 단계 이동 탭 -->
+    <nav class="m-steps" id="mSteps" aria-label="단계 이동">
+      <button data-target="secWeather">☀️ 날씨</button>
+      <button data-target="secTpo">📍 상황</button>
+      <button data-target="secColor">🎨 컬러</button>
+      <button data-target="result" disabled>👗 코디</button>
+    </nav>
   </header>
 
   <main class="container">
     <!-- STEP 1. 날씨 -->
-    <section class="card">
+    <section class="card" id="secWeather">
       <div class="card-head">
         <h2><span class="step">1</span>오늘의 날씨</h2>
         <button class="btn ghost" id="btnLocate">📍 현재 위치</button>
@@ -51,7 +64,7 @@
       </div>
 
       <form class="loc-search" id="searchForm" autocomplete="off">
-        <input id="locSearch" type="search" placeholder="목록에 없는 도시 검색 (예: 하코다테, Kyoto)" />
+        <input id="locSearch" type="search" placeholder="도시 검색 (예: 하코다테, Kyoto)" />
         <button class="btn ghost small" type="submit">🔍 검색</button>
       </form>
       <ul class="search-results" id="searchResults" hidden></ul>
@@ -76,7 +89,7 @@
     </section>
 
     <!-- STEP 2. 장소 / 기분 -->
-    <section class="card">
+    <section class="card" id="secTpo">
       <div class="card-head"><h2><span class="step">2</span>오늘 어디 가요? 기분은?</h2></div>
       <p class="label">장소</p>
       <div class="chips" id="placeChips"></div>
@@ -85,7 +98,7 @@
     </section>
 
     <!-- STEP 3. 퍼스널컬러 / 스타일 -->
-    <section class="card">
+    <section class="card" id="secColor">
       <div class="card-head"><h2><span class="step">3</span>퍼스널컬러 & 스타일</h2></div>
       <p class="label">퍼스널컬러</p>
       <div class="pc-grid" id="pcGrid"></div>
@@ -97,7 +110,7 @@
       </div>
     </section>
 
-    <button class="btn primary big" id="btnRecommend">✨ 오늘의 코디 추천받기</button>
+    <div class="cta-wrap"><button class="btn primary big" id="btnRecommend">✨ 오늘의 코디 추천받기</button></div>
 
     <!-- 결과 -->
     <section id="result" hidden>

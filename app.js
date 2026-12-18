@@ -413,6 +413,7 @@
     renderResult(res);
     const el = $("#result");
     el.hidden = false;
+    $('#mSteps [data-target="result"]').disabled = false;
     if (scroll) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -545,8 +546,60 @@
   /* ---------- 위치 동의 ---------- */
   function askConsent() { $("#consentModal").hidden = false; }
 
+  /* ---------- 화면 버전 (PC / 모바일) ----------
+   * 우선순위: 주소의 ?view=mobile|pc  >  저장된 선택  >  화면 폭(768px 이하면 모바일)
+   */
+  function initView() {
+    const param = new URLSearchParams(location.search).get("view");
+    const saved = LS.get("view");
+    const initial = ["pc", "mobile"].includes(param) ? param
+      : ["pc", "mobile"].includes(saved) ? saved
+      : (window.matchMedia("(max-width: 768px)").matches ? "mobile" : "pc");
+    applyView(initial, false);
+
+    $("#viewToggle").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-view]"); if (!b) return;
+      applyView(b.dataset.view, true);
+      toast(b.dataset.view === "mobile" ? "📱 모바일 버전으로 바꿨어요." : "🖥️ PC 버전으로 바꿨어요.");
+    });
+
+    // 단계 탭: 누르면 해당 섹션으로 이동, 스크롤 위치에 따라 활성 표시
+    $("#mSteps").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-target]"); if (!b || b.disabled) return;
+      document.getElementById(b.dataset.target).scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    const tabs = [...document.querySelectorAll("#mSteps button")];
+    const onScroll = () => {
+      if (!document.body.classList.contains("m")) return;
+      let current = tabs[0];
+      for (const t of tabs) {
+        const sec = document.getElementById(t.dataset.target);
+        if (!sec.hidden && sec.getBoundingClientRect().top < 160) current = t;
+      }
+      tabs.forEach((t) => t.classList.toggle("active", t === current));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  function applyView(view, save) {
+    document.body.classList.toggle("m", view === "mobile");
+    document.querySelectorAll("#viewToggle button").forEach((b) => {
+      const on = b.dataset.view === view;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    if (save) {
+      LS.set("view", view);
+      const url = new URL(location.href);
+      url.searchParams.set("view", view);
+      history.replaceState(null, "", url);
+    }
+  }
+
   /* ---------- 초기화 ---------- */
   function init() {
+    initView();
     fillCountries();
     fillSido();
 

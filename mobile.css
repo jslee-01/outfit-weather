@@ -1,0 +1,89 @@
+/* =========================================================
+ * 모바일 버전 (body.m)
+ *  - 앱 같은 레이아웃: 단계 탭, 가로 스크롤 칩, 하단 고정 버튼, 바텀시트
+ *  - PC에서 모바일 버전을 고르면 휴대폰 폭(440px)으로 가운데 표시
+ * ========================================================= */
+body.m { background: #eceef2; }
+body.m .container { max-width: 440px; padding: 0 16px; }
+
+/* 헤더 */
+body.m .topbar { box-shadow: 0 1px 0 var(--line); border-bottom: 0; }
+body.m .topbar-inner { height: 52px; }
+body.m .logo { font-size: 18px; }
+body.m .tagline { display: none; }
+body.m .view-toggle { margin-left: auto; }
+body.m .view-toggle button span { display: none; }
+body.m .view-toggle button { font-size: 15px; padding: 4px 9px; }
+
+/* 단계 탭 */
+body.m .m-steps { display: flex; gap: 6px; max-width: 440px; margin: 0 auto; padding: 0 16px 10px; overflow-x: auto; scrollbar-width: none; }
+body.m .m-steps::-webkit-scrollbar { display: none; }
+body.m .m-steps button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+body.m .m-steps button.active { background: var(--text); border-color: var(--text); color: #fff; }
+body.m .m-steps button:disabled { opacity: .4; }
+
+/* 본문 */
+body.m main { padding: 14px 16px calc(110px + env(safe-area-inset-bottom)); gap: 12px; }
+body.m section { scroll-margin-top: 112px; }
+body.m #result { scroll-margin-top: 112px; }
+body.m .card { padding: 18px 16px; border-radius: 20px; box-shadow: none; }
+body.m .card-head { margin-bottom: 12px; }
+body.m .card-head h2 { font-size: 17px; }
+body.m .step { width: 22px; height: 22px; font-size: 12px; }
+body.m .btn { font-size: 14px; }
+
+/* 날씨: 큰 히어로 카드 */
+body.m .weather { flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px; border-radius: 18px; background: linear-gradient(160deg, #4f6bff, #8b5cf6); color: #fff; position: relative; overflow: hidden; }
+body.m .weather-emoji { position: absolute; right: 16px; top: 14px; font-size: 72px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.15)); }
+body.m .weather-temp { font-size: 52px; }
+body.m .weather-desc { color: rgba(255,255,255,.92); font-size: 15px; padding-right: 80px; }
+body.m .weather-meta { color: rgba(255,255,255,.8); gap: 4px 10px; }
+body.m .weather-badge { background: rgba(255,255,255,.2); color: #fff; }
+body.m .loc-controls { grid-template-columns: 1fr 1fr; gap: 8px; }
+body.m .loc-controls .field:first-child { grid-column: 1 / -1; }
+body.m select, body.m .loc-search input { font-size: 16px; padding: 11px 12px; border-radius: 12px; } /* 16px: iOS 확대 방지 */
+body.m .weather-controls { justify-content: stretch; }
+body.m .weather-controls .btn { width: 100%; }
+
+/* 칩: 가로 스크롤 한 줄 */
+body.m .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
+body.m .chips::-webkit-scrollbar { display: none; }
+body.m .chip { flex-shrink: 0; padding: 10px 16px; font-size: 15px; scroll-snap-align: start; }
+body.m #condChips { margin: 0; padding: 2px 0 4px; }
+
+/* 퍼스널컬러: 가로 스크롤 카드 */
+body.m .pc-grid { display: flex; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; gap: 8px; scrollbar-width: none; scroll-snap-type: x proximity; }
+body.m .pc-grid::-webkit-scrollbar { display: none; }
+body.m .pc-card { flex: 0 0 132px; scroll-snap-align: start; }
+body.m .segmented { display: flex; }
+body.m .segmented button { flex: 1; padding: 10px; }
+
+/* 하단 고정 추천 버튼 */
+body.m .cta-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(236,238,242,1) 60%, rgba(236,238,242,0)); }
+body.m .cta-wrap .btn.big { display: block; max-width: 408px; margin: 0 auto; border-radius: 16px; padding: 15px; }
+
+/* 결과 */
+body.m .summary { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+body.m .summary::-webkit-scrollbar { display: none; }
+body.m .summary span { flex-shrink: 0; font-size: 13px; }
+body.m .outfit-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+body.m .item-swatch { height: 96px; font-size: 38px; }
+body.m .item-name { font-size: 14px; }
+body.m .combo-list, body.m .tips { grid-template-columns: 1fr; }
+body.m .swatch { width: 56px; }
+body.m .swatch i { width: 40px; height: 40px; }
+
+/* 모달 → 바텀시트 */
+body.m .modal { place-items: end center; padding: 0; }
+body.m .modal-box { max-width: 440px; max-height: 88vh; border-radius: 22px 22px 0 0; padding: 26px 18px calc(22px + env(safe-area-inset-bottom)); animation: sheet .25s ease-out; }
+body.m .modal-box::before { content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 40px; height: 4px; border-radius: 4px; background: #d6d9df; }
+body.m .modal-box.small { max-width: 440px; }
+body.m .modal-actions { flex-direction: column-reverse; }
+body.m .modal-actions .btn { padding: 14px; }
+body.m .detail-hero { height: 130px; }
+body.m .shop-btn { padding: 14px; }
+body.m .toast { bottom: calc(90px + env(safe-area-inset-bottom)); }
+@keyframes sheet { from { transform: translateY(100%); } }
+
+body.m .footer { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+body.m .footer .container { max-width: 440px; }
