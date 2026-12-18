@@ -33,12 +33,6 @@ body.m .step { width: 22px; height: 22px; font-size: 12px; }
 body.m .btn { font-size: 14px; }
 
 /* 날씨: 큰 히어로 카드 */
-body.m .weather { flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px; border-radius: 18px; background: linear-gradient(160deg, #4f6bff, #8b5cf6); color: #fff; position: relative; overflow: hidden; }
-body.m .weather-emoji { position: absolute; right: 16px; top: 14px; font-size: 72px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.15)); }
-body.m .weather-temp { font-size: 52px; }
-body.m .weather-desc { color: rgba(255,255,255,.92); font-size: 15px; padding-right: 80px; }
-body.m .weather-meta { color: rgba(255,255,255,.8); gap: 4px 10px; }
-body.m .weather-badge { background: rgba(255,255,255,.2); color: #fff; }
 body.m .loc-controls { grid-template-columns: 1fr 1fr; gap: 8px; }
 body.m .loc-controls .field:first-child { grid-column: 1 / -1; }
 body.m select, body.m .loc-search input { font-size: 16px; padding: 11px 12px; border-radius: 12px; } /* 16px: iOS 확대 방지 */
@@ -51,10 +45,6 @@ body.m .chips::-webkit-scrollbar { display: none; }
 body.m .chip { flex-shrink: 0; padding: 10px 16px; font-size: 15px; scroll-snap-align: start; }
 body.m #condChips { margin: 0; padding: 2px 0 4px; }
 
-/* 퍼스널컬러: 가로 스크롤 카드 */
-body.m .pc-grid { display: flex; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; gap: 8px; scrollbar-width: none; scroll-snap-type: x proximity; }
-body.m .pc-grid::-webkit-scrollbar { display: none; }
-body.m .pc-card { flex: 0 0 132px; scroll-snap-align: start; }
 body.m .segmented { display: flex; }
 body.m .segmented button { flex: 1; padding: 10px; }
 
@@ -67,7 +57,6 @@ body.m .summary { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding:
 body.m .summary::-webkit-scrollbar { display: none; }
 body.m .summary span { flex-shrink: 0; font-size: 13px; }
 body.m .outfit-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-body.m .item-swatch { height: 96px; font-size: 38px; }
 body.m .item-name { font-size: 14px; }
 body.m .combo-list, body.m .tips { grid-template-columns: 1fr; }
 body.m .swatch { width: 56px; }
@@ -80,7 +69,6 @@ body.m .modal-box::before { content: ""; position: absolute; top: 8px; left: 50%
 body.m .modal-box.small { max-width: 440px; }
 body.m .modal-actions { flex-direction: column-reverse; }
 body.m .modal-actions .btn { padding: 14px; }
-body.m .detail-hero { height: 130px; }
 body.m .shop-btn { padding: 14px; }
 body.m .toast { bottom: calc(90px + env(safe-area-inset-bottom)); }
 @keyframes sheet { from { transform: translateY(100%); } }
@@ -88,5 +76,29 @@ body.m .toast { bottom: calc(90px + env(safe-area-inset-bottom)); }
 body.m .footer { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 body.m .footer .container { max-width: 440px; }
 
-/* 모바일 다크 모드: 날씨 카드는 조금 더 차분하게 */
-:root[data-theme="dark"] body.m .weather { background: linear-gradient(160deg, #2f3f9e, #5b3a99); }
+
+/* ---------- v2: 날씨 카드 / 퍼스널컬러 / 코디 보드 (모바일) ---------- */
+body.m .card { box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 24px -16px rgba(16, 24, 40, .22); }
+body.m .wx { grid-template-columns: 1fr; grid-template-areas: "body" "stats" "badge"; padding: 18px; gap: 12px; min-height: 0; border-radius: 22px; }
+body.m .wx-emoji { position: absolute; right: 14px; top: 46px; font-size: 76px; }
+body.m .wx-body { padding-right: 84px; }
+body.m .wx-temp { font-size: 58px; }
+body.m .wx-temp span { font-size: 22px; vertical-align: 26px; }
+body.m .wx-stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+body.m .wx-stat { padding: 8px 12px; }
+body.m .wx-badge { font-size: 13px; }
+body.m .pc-row { grid-template-columns: repeat(2, 1fr); }
+body.m .pc-season { padding: 10px; }
+body.m .pc-season-head small { display: none; }
+body.m .board { min-height: 300px; gap: 6px 10px; padding: 20px 8px 16px; }
+body.m .piece-top .garment { width: 112px; height: 112px; }
+body.m .piece-dress .garment { width: 130px; height: 150px; }
+body.m .piece-bottom .garment { width: 112px; height: 120px; }
+body.m .piece-shoes { margin-top: -20px; } body.m .piece-shoes .garment { width: 100px; height: 84px; }
+body.m .piece-outer .garment { width: 128px; height: 142px; }
+body.m .piece-extra .garment { width: 60px; height: 60px; }
+body.m .piece-label { font-size: 11px; max-width: 128px; padding: 2px 8px; }
+body.m .item-swatch { height: 104px; }
+body.m .item-swatch .garment { width: 80px; height: 80px; }
+body.m .detail-hero { height: 150px; }
+body.m .detail-hero .garment { width: 124px; height: 124px; }

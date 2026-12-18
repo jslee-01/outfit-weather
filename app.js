@@ -14,7 +14,7 @@
     manual: null,      // { cond, temp }
     place: null,
     mood: null,
-    pc: LS.get("pc"),
+    pc: (() => { const v = LS.get("pc"); return PC_LEGACY[v] || (PERSONAL_COLORS[v] ? v : null); })(),
     gender: LS.get("gender") || "all",
     seed: Date.now(),
     comboName: null,
@@ -58,9 +58,10 @@
   const levelOf = (t) => TEMP_LEVELS.find((l) => t >= l.min);
 
   async function loadWeather(lat, lon, placeName) {
-    $("#weatherView").innerHTML = `<div class="weather-emoji">⏳</div><div class="weather-main"><div class="weather-temp">--°</div><div class="weather-desc">날씨를 불러오는 중…</div></div>`;
+    $("#weatherView").className = "wx wx-loading";
+    $("#weatherView").innerHTML = wxShell("", "⏳", `<div class="wx-body"><div class="wx-loc"><span class="wx-pin">📍</span>${esc(placeName)}</div><div class="wx-temp">--°</div><div class="wx-desc">날씨를 불러오는 중…</div></div>`);
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      `&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m` +
+      `&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,is_day` +
       `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`;
     try {
       const res = await fetch(url);
@@ -71,6 +72,7 @@
         feels: d.current.apparent_temperature,
         code: d.current.weather_code,
         humidity: d.current.relative_humidity_2m,
+        isDay: d.current.is_day,
         min: d.daily.temperature_2m_min[0],
         max: d.daily.temperature_2m_max[0],
         pop: d.daily.precipitation_probability_max?.[0],
@@ -128,10 +130,21 @@
   const DEFAULT_LOC = { type: "kr", sido: "서울특별시", sigungu: "중구" };
   const countryOf = (code) => COUNTRIES.find((c) => c.code === code);
 
+  // 윈도우 등 국기 이모지를 지원하지 않는 기기에서는 "KR" 같은 글자로 깨져 보여서 국기를 빼고 표시
+  const FLAG_OK = (() => {
+    try {
+      const c = document.createElement("canvas"); c.width = c.height = 32;
+      const x = c.getContext("2d"); x.font = "28px sans-serif"; x.textBaseline = "top";
+      x.fillText("\u{1F1F0}\u{1F1F7}", 0, 0);
+      const d = x.getImageData(0, 0, 32, 32).data;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && (Math.abs(d[i] - d[i + 1]) > 40 || Math.abs(d[i + 1] - d[i + 2]) > 40)) return true;
+      return false;
+    } catch { return true; }
+  })();
   function fillCountries() {
     $("#countrySelect").innerHTML =
       `<option value="__current">📍 현재 위치</option>` +
-      COUNTRIES.map((c) => `<option value="${c.code}">${c.flag} ${c.name}</option>`).join("");
+      COUNTRIES.map((c) => `<option value="${c.code}">${FLAG_OK ? c.flag + " " : ""}${c.name}</option>`).join("");
   }
   function fillSido() {
     $("#sidoSelect").innerHTML = Object.keys(KOREA).map((s) => `<option value="${s}">${s}</option>`).join("");
@@ -239,28 +252,39 @@
     }
   }
 
+  function wxShell(cls, emoji, inner) {
+    return `<div class="wx-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="wx-orb" aria-hidden="true"></div>
+      <div class="wx-emoji" aria-hidden="true">${emoji}</div>${inner}`;
+  }
   function renderWeather() {
     const w = currentWeather();
     const view = $("#weatherView");
     if (!w) {
-      view.innerHTML = `<div class="weather-emoji">🌡️</div><div class="weather-main"><div class="weather-temp">--°</div><div class="weather-desc">날씨 정보가 없어요. 직접 선택해주세요.</div></div>`;
+      view.className = "wx wx-cloudy";
+      view.innerHTML = wxShell("", "🌡️", `<div class="wx-body"><div class="wx-temp">--°</div><div class="wx-desc">날씨 정보가 없어요. 직접 선택해주세요.</div></div>`);
       return;
     }
     const info = weatherInfo(w.code);
     const lv = levelOf(w.feels);
-    const meta = w.manual
-      ? `<span>직접 선택한 날씨예요</span>`
-      : `<span>체감 ${Math.round(w.feels)}°</span><span>최저 ${Math.round(w.min)}° / 최고 ${Math.round(w.max)}°</span>` +
-        (w.pop != null ? `<span>강수확률 ${w.pop}%</span>` : "") +
-        `<span>습도 ${w.humidity}%</span>`;
-    view.innerHTML = `
-      <div class="weather-emoji" aria-hidden="true">${info.emoji}</div>
-      <div class="weather-main">
-        <div class="weather-temp">${Math.round(w.temp)}°C</div>
-        <div class="weather-desc">${info.label} · ${w.manual ? "직접 선택" : w.place}</div>
-        <div class="weather-meta">${meta}</div>
-        <div class="weather-badge">${lv.label} — ${lv.hint}</div>
-      </div>`;
+    const night = !w.manual && w.isDay === 0;
+    const emoji = night && info.cond === "clear" ? "🌙" : info.emoji;
+    view.className = `wx wx-${info.cond}${night ? " wx-night" : ""}`;
+    const stat = (k, v) => `<div class="wx-stat"><small>${k}</small><b>${v}</b></div>`;
+    const stats = w.manual
+      ? stat("기준", "직접 선택") + stat("체감", `${Math.round(w.feels)}°`)
+      : stat("체감", `${Math.round(w.feels)}°`) +
+        stat("최저 / 최고", `${Math.round(w.min)}° / ${Math.round(w.max)}°`) +
+        stat("강수확률", w.pop != null ? `${w.pop}%` : "-") +
+        stat("습도", `${w.humidity}%`);
+    view.innerHTML = wxShell("", emoji, `
+      <div class="wx-body">
+        <div class="wx-loc"><span class="wx-pin">📍</span>${esc(w.manual ? "직접 선택한 날씨" : w.place)}</div>
+        <div class="wx-temp">${Math.round(w.temp)}<span>°C</span></div>
+        <div class="wx-desc">${info.label} · ${lv.label}</div>
+      </div>
+      <div class="wx-stats">${stats}</div>
+      <div class="wx-badge">👕 오늘은 <b>${lv.hint}</b> 입기 좋은 날</div>`);
     if (!$("#result").hidden) recommend(false);
   }
 
@@ -298,11 +322,18 @@
 
   function renderPcGrid() {
     const el = $("#pcGrid");
-    el.innerHTML = Object.entries(PERSONAL_COLORS).map(([k, p]) => `
-      <button class="pc-card${state.pc === k ? " active" : ""}" data-k="${k}">
-        <div class="pc-name">${p.emoji} ${p.label}</div>
+    const card = (k, p, name) => `
+      <button class="pc-card${state.pc === k ? " active" : ""}" data-k="${k}" title="${p.label} — ${p.desc}">
+        <div class="pc-name">${name}</div>
+        <div class="pc-short">${p.short}</div>
         <div class="pc-dots">${p.best.slice(0, 5).map((c) => `<i style="background:${hex(c)}"></i>`).join("")}</div>
-      </button>`).join("");
+      </button>`;
+    el.innerHTML = Object.entries(SEASONS).map(([sk, s]) => `
+      <div class="pc-season pc-${sk}">
+        <div class="pc-season-head"><span>${s.emoji} ${s.label}</span><small>${s.desc}</small></div>
+        <div class="pc-row">${Object.entries(PERSONAL_COLORS).filter(([, p]) => p.season === sk).map(([k, p]) => card(k, p, p.tone)).join("")}</div>
+      </div>`).join("") +
+      `<div class="pc-season pc-none"><div class="pc-row">${card("none", PERSONAL_COLORS.none, "🤍 잘 모르겠어요")}</div></div>`;
     el.addEventListener("click", (e) => {
       const b = e.target.closest(".pc-card"); if (!b) return;
       state.pc = b.dataset.k; LS.set("pc", state.pc);
@@ -324,22 +355,48 @@
   }
 
   /* ---------- 추천 로직 ---------- */
-  function rankCombos(r) {
+  // 같은 타입 +10, 같은 계절 +5, 기분 +4
+  function comboFit(c) {
     const pc = state.pc || "none";
+    if (c.pcs.includes(pc)) return "exact";
+    const season = PERSONAL_COLORS[pc]?.season;
+    if (season && c.pcs.some((k) => PERSONAL_COLORS[k]?.season === season)) return "season";
+    return null;
+  }
+  function rankCombos(r) {
     return COMBOS
-      .map((c) => ({ c, s: (c.pcs.includes(pc) ? 10 : 0) + (c.moods.includes(state.mood) ? 4 : 0) + r() }))
+      .map((c) => {
+        const fit = comboFit(c);
+        return { c, s: (fit === "exact" ? 10 : fit === "season" ? 5 : 0) + (c.moods.includes(state.mood) ? 4 : 0) + r() };
+      })
       .sort((a, b) => b.s - a.s)
       .map((x) => x.c);
   }
 
+  /* 아이템 고르기
+   *  - 반드시 지키는 조건(완화하지 않음): 성별, 운동 여부
+   *    · 운동·액티브 → 운동용(sport) 아이템만 (스커트·데님·원피스·구두 제외)
+   *    · 그 외 장소 → 운동 전용 아이템 제외
+   *  - 상황에 따라 완화하는 조건: 장소 → 기온(가장 가까운 단계)
+   */
+  const ACTIVE_ONLY = (it) => Array.isArray(it.places) && it.places.length === 1 && it.places[0] === "active";
   function filterItems(pool, lv, avoidDenim) {
     const g = state.gender;
+    const active = state.place === "active";
     const genderOk = (it) => it.g === "all" || (g === "f" && it.g === "f") || (g === "m" && it.g === "m");
+    const sportOk = (it) => (active ? it.sport === true && !it.denim && it.kind !== "skirt" && !it.onePiece : !ACTIVE_ONLY(it));
     const levelOk = (it) => lv >= it.lv[0] && lv <= it.lv[1];
     const placeOk = (it) => it.places === "all" || it.places.includes(state.place);
-    let list = pool.filter((it) => genderOk(it) && levelOk(it) && placeOk(it));
-    if (!list.length) list = pool.filter((it) => genderOk(it) && levelOk(it));           // 장소 조건 완화
-    if (!list.length) list = pool.filter(genderOk);                                       // 최후의 수단
+    let base = pool.filter((it) => genderOk(it) && sportOk(it));
+    if (!base.length) base = pool.filter(sportOk);
+    if (!base.length) base = pool.filter(genderOk);
+    let list = base.filter((it) => levelOk(it) && placeOk(it));
+    if (!list.length) list = base.filter(levelOk);                                         // 장소 조건 완화
+    if (!list.length) {                                                                    // 가장 가까운 기온 단계
+      const dist = (it) => Math.min(Math.abs(lv - it.lv[0]), Math.abs(lv - it.lv[1]));
+      const best = Math.min(...base.map(dist));
+      list = base.filter((it) => dist(it) === best);
+    }
     if (avoidDenim && list.some((it) => !it.denim)) list = list.filter((it) => !it.denim); // 청청 방지
     return list;
   }
@@ -358,37 +415,41 @@
 
     const out = [];
     const colorOf = (it, role) => (it.denim ? combo.denim : combo[role]);
-    const add = (cat, it, role, emoji, catLabel) => {
+    const add = (cat, it, role, catLabel) => {
       if (!it) return;
       const color = role ? colorOf(it, role) : null;
-      out.push({ ...it, cat, catLabel, emoji, color, role });
+      out.push({ ...it, cat, catLabel, color, role });
     };
+    const BOTTOM_LABEL = { skirt: "스커트", shorts: "반바지", pants: "바지" };
 
     // 아우터: 17°C 이하이거나, 일교차가 크거나 실내 냉방이 있는 날
     const needOuter = lv >= 3 || (lv === 2 && state.place !== "active" && (range >= 8 || state.place === "office"));
     let outer = null;
-    if (needOuter) { outer = pick(filterItems(ITEMS.outer, lv), r); add("outer", outer, "outer", "🧥", "아우터"); }
+    if (needOuter) { outer = pick(filterItems(ITEMS.outer, lv), r); add("outer", outer, "outer", "아우터"); }
 
     const top = pick(filterItems(ITEMS.top, lv), r);
-    add("top", top, "top", top.onePiece ? "👗" : "👕", top.onePiece ? "원피스" : "상의");
+    add("top", top, "top", top.onePiece ? "원피스" : "상의");
 
-    if (!top.onePiece) add("bottom", pick(filterItems(ITEMS.bottom, lv, outer?.denim), r), "bottom", "👖", "하의");
+    if (!top.onePiece) {
+      const bottom = pick(filterItems(ITEMS.bottom, lv, outer?.denim), r);
+      add("bottom", bottom, "bottom", `하의 · ${BOTTOM_LABEL[bottom.kind] || "바지"}`);
+    }
 
     let shoePool = ITEMS.shoes;
     if (cond === "rain" && state.place !== "formal") shoePool = ITEMS.rainShoes;
     if (cond === "snow") shoePool = ITEMS.snowShoes;
-    add("shoes", pick(filterItems(shoePool, lv), r), "shoes", "👟", "신발");
+    add("shoes", pick(filterItems(shoePool, lv), r), "shoes", "신발");
 
-    // 소품
+    // 소품 (art: 일러스트용 색 — 검색 키워드에는 안 들어가요)
     const extras = [];
-    if (cond === "rain") extras.push({ name: "장우산", emoji: "☂️", tip: "강수확률이 높아요. 큰 장우산을 챙기세요.", color: null });
-    if (cond === "snow") extras.push({ name: "장갑", emoji: "🧤", tip: "눈 오는 날엔 방수 장갑이 좋아요.", color: combo.outer });
-    if (lv >= 6) extras.push({ name: "머플러", emoji: "🧣", tip: "얼굴 가까이 두르는 소품이라 퍼스널컬러 색을 고르면 안색이 살아나요.", color: combo.top });
-    if (lv === 7 && ["campus", "travel", "home", "active"].includes(state.place)) extras.push({ name: "비니", emoji: "🧢", tip: "체온은 머리로 많이 빠져나가요.", color: combo.outer });
+    if (cond === "rain") extras.push({ name: "장우산", shape: "umbrella", tip: "강수확률이 높아요. 큰 장우산을 챙기세요.", color: null, art: hex(combo.outer) });
+    if (cond === "snow") extras.push({ name: "장갑", shape: "gloves", tip: "눈 오는 날엔 방수 장갑이 좋아요.", color: combo.outer });
+    if (lv >= 6) extras.push({ name: "머플러", shape: "scarf", tip: "얼굴 가까이 두르는 소품이라 퍼스널컬러 색을 고르면 안색이 살아나요.", color: combo.top });
+    if (lv === 7 && ["campus", "travel", "home", "active"].includes(state.place)) extras.push({ name: "비니", shape: "beanie", tip: "체온은 머리로 많이 빠져나가요.", color: combo.outer });
     if (cond === "clear" && lv <= 1) {
-      if (state.place === "active") extras.push({ name: "볼캡", emoji: "🧢", tip: "햇빛을 가려주고 땀도 막아줘요.", color: combo.shoes });
-      else if (["travel", "campus", "home"].includes(state.place)) extras.push({ name: "버킷햇", emoji: "👒", tip: "햇빛 가리개 겸 포인트 아이템.", color: combo.shoes });
-      extras.push({ name: "선글라스", emoji: "🕶️", tip: "자외선이 강한 날엔 눈 보호도 잊지 마세요.", color: null });
+      if (state.place === "active") extras.push({ name: "볼캡", shape: "cap", tip: "햇빛을 가려주고 땀도 막아줘요.", color: combo.shoes });
+      else if (["travel", "campus", "home"].includes(state.place)) extras.push({ name: "버킷햇", shape: "bucket", tip: "햇빛 가리개 겸 포인트 아이템.", color: combo.shoes });
+      extras.push({ name: "선글라스", shape: "sunglasses", tip: "자외선이 강한 날엔 눈 보호도 잊지 마세요.", color: null, art: "#2b2e35" });
     }
     extras.slice(0, 2).forEach((x) => out.push({ ...x, cat: "extra", catLabel: "소품", role: null }));
 
@@ -417,6 +478,11 @@
     if (scroll) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  /* ---------- 일러스트 도우미 ---------- */
+  const itemTitle = (it) => `${it.color ? it.color + " " : ""}${it.name}`;
+  const artColor = (it) => (it.color ? hex(it.color) : it.art || "#cfd3da");
+  const artOf = (it, cls) => GARMENT.svg(it.shape, artColor(it), cls);
+
   /* ---------- 결과 렌더링 ---------- */
   function renderResult(res) {
     const w = currentWeather();
@@ -435,14 +501,32 @@
     if (res.cond === "snow") notes.push("눈 소식이 있어 미끄럼 방지 신발을 추천해요.");
     $("#outfitNote").textContent = notes.join(" ");
 
+    // 코디 보드: 실제 옷 모양 일러스트로 한눈에
+    const idx = (cat) => res.items.map((it, i) => ({ it, i })).filter((x) => x.it.cat === cat);
+    const piece = ({ it, i }, rot) => `
+      <button class="piece piece-${it.cat}${it.onePiece ? " piece-dress" : ""}" data-i="${i}" style="--rot:${rot}deg" aria-label="${it.catLabel} ${esc(itemTitle(it))} 상세 보기">
+        ${artOf(it, "garment")}
+        <span class="piece-label">${esc(itemTitle(it))}</span>
+      </button>`;
+    const outerP = idx("outer"), extraP = idx("extra");
+    $("#outfitBoard").innerHTML = `
+      ${outerP.length ? `<div class="board-col board-side">${outerP.map((x) => piece(x, -4)).join("")}</div>` : ""}
+      <div class="board-col board-main">
+        ${idx("top").map((x) => piece(x, 2)).join("")}
+        ${idx("bottom").map((x) => piece(x, -1.5)).join("")}
+        ${idx("shoes").map((x) => piece(x, 3)).join("")}
+      </div>
+      ${extraP.length ? `<div class="board-col board-acc">${extraP.map((x, k) => piece(x, k ? -6 : 6)).join("")}</div>` : ""}`;
+    $("#outfitBoard").classList.toggle("no-outer", !outerP.length);
+
     $("#outfitGrid").innerHTML = res.items.map((it, i) => {
-      const bg = it.color ? hex(it.color) : "#f3f4f6";
+      const c = artColor(it);
       return `
-        <button class="item-card" data-i="${i}">
-          <div class="item-swatch" style="background:${bg}">${it.emoji}</div>
+        <button class="item-card" data-i="${i}" style="--tint:${c}">
+          <div class="item-swatch">${artOf(it, "garment")}</div>
           <div class="item-info">
             <div class="item-cat">${it.catLabel}</div>
-            <div class="item-name">${it.color ? it.color + " " : ""}${it.name}</div>
+            <div class="item-name">${esc(itemTitle(it))}</div>
             <div class="item-more">상세 보기 · 쇼핑하기 ›</div>
           </div>
         </button>`;
@@ -450,14 +534,16 @@
 
     // 색 조합
     $("#comboList").innerHTML = res.ranked.slice(0, 6).map((c) => {
-      const fit = c.pcs.includes(state.pc);
+      const fit = comboFit(c);
+      const tag = state.pc === "none" ? "" : fit === "exact" ? `<span class="combo-tag">${pc.label}</span>`
+        : fit === "season" ? `<span class="combo-tag soft">${SEASONS[pc.season].label} 계열</span>` : "";
       return `
         <button class="combo${c.name === res.combo.name ? " active" : ""}" data-name="${c.name}">
-          <div class="combo-sw" title="상의 / 하의 / 신발">
-            <i style="background:${hex(c.top)}"></i><i style="background:${hex(c.bottom)}"></i><i style="background:${hex(c.shoes)}"></i>
+          <div class="combo-mini" title="상의 / 하의 / 신발">
+            ${GARMENT.svg("tee", hex(c.top), "mini")}${GARMENT.svg("pants", hex(c.bottom), "mini")}${GARMENT.svg("sneaker", hex(c.shoes), "mini")}
           </div>
           <div>
-            <div class="combo-name">${c.name}${fit && state.pc !== "none" ? `<span class="combo-tag">${pc.label}</span>` : ""}</div>
+            <div class="combo-name">${c.name}${tag}</div>
             <div class="combo-desc">${c.desc}</div>
             <div class="combo-desc">상의 ${c.top} · 하의 ${c.bottom}/${c.denim} 데님 · 신발 ${c.shoes}</div>
           </div>
@@ -489,6 +575,7 @@
     if (it.cat === "shoes" && res.cond === "rain") reasons.push("🌧️ 비 오는 날 발이 젖지 않는 신발");
     if (it.cat === "shoes" && res.cond === "snow") reasons.push("❄️ 눈길에서도 미끄럽지 않은 신발");
     if (it.color) {
+      if (it.cat === "bottom" && state.place === "active") reasons.push("🏃 운동할 때 편하게 움직일 수 있는 하의");
       if (pc.best.includes(it.color)) reasons.push(`${pc.emoji} ${pc.label}에게 잘 어울리는 ${it.color} 컬러`);
       else reasons.push(`🎨 '${res.combo.name}' 조합에 맞춘 ${it.color} 컬러`);
       if (it.cat === "top") reasons.push("🙂 얼굴과 가까운 상의라 퍼스널컬러를 우선 반영했어요");
@@ -502,9 +589,9 @@
       </a>`).join("");
 
     $("#detailBody").innerHTML = `
-      <div class="detail-hero" style="background:${it.color ? hex(it.color) : "#f3f4f6"}">${it.emoji}</div>
+      <div class="detail-hero" style="--tint:${artColor(it)}">${artOf(it, "garment")}</div>
       <div class="detail-cat">${it.catLabel}${it.color ? " · " + it.color : ""}</div>
-      <div class="detail-title" id="detailTitle">${it.color ? it.color + " " : ""}${it.name}</div>
+      <div class="detail-title" id="detailTitle">${esc(itemTitle(it))}</div>
 
       <div class="detail-sec">
         <h4>왜 추천했나요?</h4>
@@ -518,7 +605,7 @@
 
       ${others.length ? `<div class="detail-sec">
         <h4>함께 입으면 좋은 아이템</h4>
-        <div class="with-list">${others.map(({ o, j }) => `<button data-j="${j}"><i style="background:${o.color ? hex(o.color) : "#eee"}"></i>${o.color ? o.color + " " : ""}${o.name}</button>`).join("")}</div>
+        <div class="with-list">${others.map(({ o, j }) => `<button data-j="${j}">${artOf(o, "tiny")}${esc(itemTitle(o))}</button>`).join("")}</div>
       </div>` : ""}
 
       <div class="detail-sec">
