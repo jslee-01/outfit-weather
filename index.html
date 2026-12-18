@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘 뭐 입지? · 날씨·기분·퍼스널컬러 코디 추천</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="logo">👕 오늘 뭐 입지?</div>
+      <div class="tagline">날씨 · 기분 · 퍼스널컬러로 고르는 오늘의 코디</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- STEP 1. 날씨 -->
+    <section class="card">
+      <div class="card-head">
+        <h2><span class="step">1</span>오늘의 날씨</h2>
+        <button class="btn ghost" id="btnLocate">📍 현재 위치</button>
+      </div>
+
+      <div class="weather" id="weatherView">
+        <div class="weather-emoji">⏳</div>
+        <div class="weather-main">
+          <div class="weather-temp">--°</div>
+          <div class="weather-desc">날씨를 불러오는 중…</div>
+        </div>
+      </div>
+
+      <div class="loc-controls">
+        <label class="field">
+          <span>국가</span>
+          <select id="countrySelect"></select>
+        </label>
+        <label class="field" id="sidoField">
+          <span>시·도</span>
+          <select id="sidoSelect"></select>
+        </label>
+        <label class="field" id="sigunguField">
+          <span>시·군·구</span>
+          <select id="sigunguSelect"></select>
+        </label>
+        <label class="field" id="cityField" hidden>
+          <span>도시</span>
+          <select id="citySelect"></select>
+        </label>
+      </div>
+
+      <form class="loc-search" id="searchForm" autocomplete="off">
+        <input id="locSearch" type="search" placeholder="목록에 없는 도시 검색 (예: 하코다테, Kyoto)" />
+        <button class="btn ghost small" type="submit">🔍 검색</button>
+      </form>
+      <ul class="search-results" id="searchResults" hidden></ul>
+
+      <div class="weather-controls">
+        <button class="btn ghost small" id="btnManualToggle" aria-expanded="false">✏️ 날씨 직접 선택</button>
+      </div>
+
+      <div class="manual" id="manualPanel" hidden>
+        <div class="chips" id="condChips">
+          <button class="chip" data-cond="clear">☀️ 맑음</button>
+          <button class="chip" data-cond="cloudy">☁️ 흐림</button>
+          <button class="chip" data-cond="rain">🌧️ 비</button>
+          <button class="chip" data-cond="snow">❄️ 눈</button>
+        </div>
+        <label class="range">
+          <span>기온 <b id="tempOut">15°C</b></span>
+          <input type="range" id="tempRange" min="-15" max="38" value="15" />
+        </label>
+        <button class="btn ghost small" id="btnUseAuto">↺ 실시간 날씨로 돌아가기</button>
+      </div>
+    </section>
+
+    <!-- STEP 2. 장소 / 기분 -->
+    <section class="card">
+      <div class="card-head"><h2><span class="step">2</span>오늘 어디 가요? 기분은?</h2></div>
+      <p class="label">장소</p>
+      <div class="chips" id="placeChips"></div>
+      <p class="label">기분</p>
+      <div class="chips" id="moodChips"></div>
+    </section>
+
+    <!-- STEP 3. 퍼스널컬러 / 스타일 -->
+    <section class="card">
+      <div class="card-head"><h2><span class="step">3</span>퍼스널컬러 & 스타일</h2></div>
+      <p class="label">퍼스널컬러</p>
+      <div class="pc-grid" id="pcGrid"></div>
+      <p class="label">스타일</p>
+      <div class="segmented" id="genderSeg">
+        <button data-g="f">여성</button>
+        <button data-g="m">남성</button>
+        <button data-g="all">공용</button>
+      </div>
+    </section>
+
+    <button class="btn primary big" id="btnRecommend">✨ 오늘의 코디 추천받기</button>
+
+    <!-- 결과 -->
+    <section id="result" hidden>
+      <div class="summary" id="summary"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>👗 오늘의 코디</h2>
+          <button class="btn ghost small" id="btnShuffle">🔄 다른 코디</button>
+        </div>
+        <p class="muted" id="outfitNote"></p>
+        <div class="outfit-grid" id="outfitGrid"></div>
+        <p class="hint">아이템을 누르면 상세 정보와 쇼핑몰 바로가기가 열려요.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>🎨 추천 색 조합</h2></div>
+        <p class="muted">퍼스널컬러와 기분에 맞춘 상·하의·신발 색 조합이에요. 누르면 코디에 바로 적용돼요.</p>
+        <div class="combo-list" id="comboList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2 id="pcTitle">퍼스널컬러 팔레트</h2></div>
+        <p class="muted" id="pcDesc"></p>
+        <p class="label">잘 어울리는 색</p>
+        <div class="palette" id="pcBest"></div>
+        <div id="pcAvoidWrap">
+          <p class="label">피하면 좋은 색</p>
+          <div class="palette avoid" id="pcAvoid"></div>
+        </div>
+        <div class="tipbox" id="pcTip"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>💡 색 조합 꿀팁</h2></div>
+        <div class="tips" id="tipList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>날씨 정보: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 도시 검색: Open-Meteo Geocoding · 현재 위치 지역명: BigDataCloud</p>
+      <p>상품은 무신사 · 지그재그 · 에이블리 · 29CM의 검색 결과로 연결되며, 구매는 각 쇼핑몰에서 진행돼요.</p>
+      <button class="link" id="btnConsentReset">위치 정보 동의 설정 변경</button>
+    </div>
+  </footer>
+
+  <!-- 위치 동의 모달 -->
+  <div class="modal" id="consentModal" hidden>
+    <div class="modal-box small" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+      <div class="consent-icon">📍</div>
+      <h3 id="consentTitle">위치 정보 이용에 동의하시나요?</h3>
+      <p>현재 위치의 날씨를 알려드리기 위해 위치 정보를 사용해요.</p>
+      <ul class="consent-list">
+        <li>위치(좌표)는 <b>날씨 조회와 지역명 표시</b>에만 사용돼요.</li>
+        <li>좌표는 소수점 2자리(약 1km)로 줄여 날씨 서비스에 전달되고, 저장하지 않아요.</li>
+        <li>동의하지 않아도 지역을 직접 선택해 이용할 수 있어요.</li>
+      </ul>
+      <div class="modal-actions">
+        <button class="btn ghost" id="btnConsentNo">동의 안 함</button>
+        <button class="btn primary" id="btnConsentYes">동의하고 위치 사용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 아이템 상세 모달 -->
+  <div class="modal" id="detailModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <button class="modal-close" id="btnDetailClose" aria-label="닫기">✕</button>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="regions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
